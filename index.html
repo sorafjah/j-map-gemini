@@ -3,468 +3,287 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>日本地図マスター</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <title>日本地図 観光ガイドアプリ</title>
     <style>
+        :root {
+            --map-color: #99cc33; /* 指定の黄緑色 */
+            --hover-color: #7dad29;
+            --active-color: #ff6600;
+            --bg-color: #f9f9f9;
+            --text-color: #333;
+        }
+
         body {
-            font-family: 'Noto Sans JP', sans-serif;
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
         }
-        @keyframes fade-in {
-            from { opacity: 0; }
-            to { opacity: 1; }
+
+        header {
+            background-color: var(--map-color);
+            color: white;
+            width: 100%;
+            text-align: center;
+            padding: 1rem 0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
         }
-        @keyframes slide-up {
-            from { transform: translateY(20px) scale(0.95); opacity: 0; }
-            to { transform: translateY(0) scale(1); opacity: 1; }
+
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            padding: 20px;
+            max-width: 1200px;
+            width: 100%;
         }
-        .animate-fade-in { animation: fade-in 0.2s ease-out; }
-        .animate-slide-up { animation: slide-up 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
-        
-        /* SVGのパスのアニメーション用 */
-        path {
-            transition: all 0.2s ease-out;
-            transform-origin: center;
+
+        /* 地図のスタイル */
+        .map-container {
+            flex: 1;
+            min-width: 350px;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        svg {
+            width: 100%;
+            height: auto;
+        }
+
+        .prefecture {
+            fill: var(--map-color);
+            stroke: #fff;
+            stroke-width: 0.5;
+            cursor: pointer;
+            transition: fill 0.2s;
+        }
+
+        .prefecture:hover {
+            fill: var(--hover-color);
+        }
+
+        .prefecture.active {
+            fill: var(--active-color);
+        }
+
+        /* 情報表示エリア */
+        .info-panel {
+            flex: 1;
+            min-width: 350px;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+        }
+
+        h2 {
+            margin-top: 0;
+            color: var(--map-color);
+            border-bottom: 2px solid var(--map-color);
+            padding-bottom: 10px;
+        }
+
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            display: block;
+            padding: 12px;
+            text-align: center;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: bold;
+            transition: opacity 0.2s;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn-google { background-color: #4285F4; color: white; }
+        .btn-maps { background-color: #34A853; color: white; }
+        .btn-copy { background-color: #666; color: white; }
+        .btn:hover { opacity: 0.8; }
+
+        .prompt-area {
+            margin-top: 20px;
+            background: #f0f0f0;
+            padding: 15px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            white-space: pre-wrap;
+            border: 1px inset #ddd;
+        }
+
+        .placeholder-text {
+            color: #999;
+            text-align: center;
+            margin-top: 50px;
+        }
+
+        footer {
+            margin-top: auto;
+            padding: 20px;
+            font-size: 0.8rem;
+            color: #888;
         }
     </style>
 </head>
-<body class="min-h-screen bg-sky-100 p-2 md:p-6 flex flex-col items-center text-slate-800">
+<body>
 
-    <!-- ヘッダー -->
-    <header class="w-full max-w-5xl mb-4 flex flex-col md:flex-row justify-between items-center bg-white p-4 rounded-xl shadow-lg border border-sky-200 z-10">
-        <div class="flex items-center gap-3 mb-4 md:mb-0">
-            <div class="bg-blue-600 p-2 rounded-lg text-white shadow-md">
-                <!-- Map Icon -->
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>
-            </div>
-            <div>
-                <h1 class="text-2xl font-bold text-slate-800 tracking-tight">日本地図マスター</h1>
-                <p class="text-xs text-slate-500 font-medium">クリックして都道府県を学ぼう！</p>
-            </div>
-        </div>
+<header>
+    <h1>日本地図 観光ナビアプリ</h1>
+</header>
 
-        <!-- クイズモード切り替えスイッチ -->
-        <button id="quiz-toggle" class="cursor-pointer flex items-center gap-3 px-5 py-2.5 rounded-full transition-all duration-300 shadow-md border active:scale-95 select-none bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100">
-            <span id="quiz-icon">
-                <!-- BookOpen Icon -->
-                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
-            </span>
-            <span id="quiz-text" class="font-bold">学習モード</span>
-        </button>
-    </header>
-
-    <!-- メインマップエリア -->
-    <main class="w-full max-w-5xl flex-grow flex flex-col items-center justify-center relative">
-        <div class="relative w-full aspect-[4/3] md:aspect-[16/10] bg-white rounded-3xl border-4 border-sky-200 shadow-xl overflow-hidden p-4 md:p-8">
+<div class="container">
+    <div class="map-container">
+        <svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
+            <path class="prefecture" data-name="北海道" d="M600,20 L680,20 L720,80 L650,150 L580,120 Z" />
+            <path class="prefecture" data-name="青森県" d="M570,160 L620,160 L620,200 L570,200 Z" />
+            <path class="prefecture" data-name="岩手県" d="M595,200 L630,200 L630,250 L595,250 Z" />
+            <path class="prefecture" data-name="秋田県" d="M560,200 L595,200 L595,250 L560,250 Z" />
+            <path class="prefecture" data-name="宮城県" d="M595,250 L630,250 L630,300 L595,300 Z" />
+            <path class="prefecture" data-name="山形県" d="M560,250 L595,250 L595,300 L560,300 Z" />
+            <path class="prefecture" data-name="福島県" d="M560,300 L630,300 L630,340 L560,340 Z" />
             
-            <!-- 海の表現 -->
-            <div class="absolute inset-0 bg-sky-50 opacity-50 z-0 pointer-events-none"></div>
-            <div class="absolute top-10 left-10 text-sky-200 text-3xl md:text-5xl font-bold opacity-30 select-none z-0">日本海</div>
-            <div class="absolute bottom-20 right-20 text-sky-200 text-3xl md:text-5xl font-bold opacity-30 select-none z-0">太平洋</div>
+            <path class="prefecture" data-name="茨城県" d="M590,340 L630,340 L630,380 L590,380 Z" />
+            <path class="prefecture" data-name="栃木県" d="M560,340 L590,340 L590,380 L560,380 Z" />
+            <path class="prefecture" data-name="群馬県" d="M530,340 L560,340 L560,380 L530,380 Z" />
+            <path class="prefecture" data-name="埼玉県" d="M530,380 L580,380 L580,410 L530,410 Z" />
+            <path class="prefecture" data-name="千葉県" d="M590,380 L620,380 L620,450 L590,420 Z" />
+            <path class="prefecture" data-name="東京都" d="M530,410 L580,410 L580,430 L530,430 Z" />
+            <path class="prefecture" data-name="神奈川県" d="M530,430 L580,430 L580,450 L530,450 Z" />
 
-            <!-- SVGマップ -->
-            <div class="w-full h-full flex items-center justify-center relative z-10">
-                <svg id="japan-map" viewBox="0 0 800 600" class="w-full h-full drop-shadow-xl" style="max-height: 80vh;">
-                    <!-- JavaScriptでパスを生成してここに挿入 -->
-                </svg>
-            </div>
+            <path class="prefecture" data-name="新潟県" d="M500,300 L560,300 L560,340 L500,340 Z" />
+            <path class="prefecture" data-name="富山県" d="M470,330 L500,330 L500,360 L470,360 Z" />
+            <path class="prefecture" data-name="石川県" d="M450,310 L480,310 L470,350 L440,350 Z" />
+            <path class="prefecture" data-name="福井県" d="M420,350 L460,350 L450,380 L420,380 Z" />
+            <path class="prefecture" data-name="山梨県" d="M500,380 L530,380 L530,420 L500,420 Z" />
+            <path class="prefecture" data-name="長野県" d="M500,340 L530,340 L530,400 L500,400 Z" />
+            <path class="prefecture" data-name="岐阜県" d="M460,360 L500,360 L500,410 L460,410 Z" />
+            <path class="prefecture" data-name="静岡県" d="M500,420 L560,420 L550,450 L500,450 Z" />
+            <path class="prefecture" data-name="愛知県" d="M460,410 L500,410 L500,450 L460,450 Z" />
 
-            <!-- ホバー情報の表示エリア（右下） -->
-            <div id="hover-info" class="absolute bottom-4 right-4 md:bottom-8 md:right-8 pointer-events-none transition-all duration-300 transform opacity-0 translate-y-4">
-                <div class="bg-white/90 backdrop-blur px-6 py-3 rounded-2xl shadow-lg border border-slate-200">
-                    <p id="hover-region" class="text-xs text-slate-500 font-bold mb-1">地方名</p>
-                    <p id="hover-name" class="text-3xl font-bold text-slate-800">県名</p>
-                </div>
-            </div>
+            <path class="prefecture" data-name="三重県" d="M440,410 L470,410 L470,470 L440,470 Z" />
+            <path class="prefecture" data-name="滋賀県" d="M430,380 L460,380 L460,410 L430,410 Z" />
+            <path class="prefecture" data-name="京都府" d="M400,380 L430,380 L430,410 L400,410 Z" />
+            <path class="prefecture" data-name="大阪府" d="M400,410 L430,410 L430,440 L400,440 Z" />
+            <path class="prefecture" data-name="兵庫県" d="M370,380 L400,380 L400,430 L370,430 Z" />
+            <path class="prefecture" data-name="奈良県" d="M410,440 L440,440 L440,470 L410,470 Z" />
+            <path class="prefecture" data-name="和歌山県" d="M400,470 L450,470 L430,510 L390,510 Z" />
 
-            <!-- 凡例 -->
-            <div class="absolute top-4 right-4 bg-white/80 backdrop-blur p-3 rounded-xl shadow-sm border border-slate-100 text-[10px] md:text-xs text-slate-600 hidden md:block">
-                <div id="legend-container" class="grid grid-cols-2 gap-x-4 gap-y-1">
-                    <!-- JavaScriptで凡例を生成 -->
-                </div>
-            </div>
-        </div>
-    </main>
+            <path class="prefecture" data-name="鳥取県" d="M320,380 L370,380 L370,400 L320,400 Z" />
+            <path class="prefecture" data-name="島根県" d="M260,380 L320,380 L320,400 L260,400 Z" />
+            <path class="prefecture" data-name="岡山県" d="M320,400 L370,400 L370,430 L320,430 Z" />
+            <path class="prefecture" data-name="広島県" d="M270,400 L320,400 L320,430 L270,430 Z" />
+            <path class="prefecture" data-name="山口県" d="M220,400 L270,400 L270,440 L220,440 Z" />
+            <path class="prefecture" data-name="徳島県" d="M330,470 L380,470 L380,490 L330,490 Z" />
+            <path class="prefecture" data-name="香川県" d="M330,450 L380,450 L380,470 L330,470 Z" />
+            <path class="prefecture" data-name="愛媛県" d="M280,450 L330,450 L330,480 L280,480 Z" />
+            <path class="prefecture" data-name="高知県" d="M280,480 L380,480 L360,510 L280,510 Z" />
 
-    <!-- 詳細ポップアップ（モーダル） -->
-    <div id="modal-backdrop" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in hidden">
-        <div id="modal-content" class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden border border-white/50 transform transition-all" onclick="event.stopPropagation()">
-            <!-- モーダルヘッダー -->
-            <div id="modal-header" class="p-6 text-white flex justify-between items-start relative overflow-hidden bg-slate-500">
-                <!-- 背景装飾 -->
-                <div class="absolute -right-10 -top-10 w-40 h-40 bg-white/10 rounded-full blur-2xl"></div>
-                
-                <div class="relative z-10">
-                    <span id="modal-region" class="inline-flex items-center px-2.5 py-1 rounded-full bg-black/20 text-xs font-bold mb-2 backdrop-blur-md border border-white/10">
-                        地方
-                    </span>
-                    <p id="modal-kana" class="text-sm opacity-90 font-medium mb-1">よみ</p>
-                    <h2 id="modal-name" class="text-4xl font-extrabold tracking-wide drop-shadow-sm">県名</h2>
-                </div>
-                <button id="modal-close" class="relative z-10 p-2 rounded-full bg-white/20 hover:bg-white/30 transition-colors backdrop-blur-md">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                </button>
-            </div>
+            <path class="prefecture" data-name="福岡県" d="M180,420 L220,420 L220,460 L180,460 Z" />
+            <path class="prefecture" data-name="佐賀県" d="M150,440 L180,440 L180,470 L150,470 Z" />
+            <path class="prefecture" data-name="長崎県" d="M120,440 L150,440 L150,490 L120,490 Z" />
+            <path class="prefecture" data-name="大分県" d="M200,460 L240,460 L240,500 L200,500 Z" />
+            <path class="prefecture" data-name="熊本県" d="M170,470 L210,470 L210,520 L170,520 Z" />
+            <path class="prefecture" data-name="宮崎県" d="M210,500 L250,500 L250,560 L210,560 Z" />
+            <path class="prefecture" data-name="鹿児島県" d="M160,520 L210,520 L210,580 L160,580 Z" />
+            <path class="prefecture" data-name="沖縄県" d="M50,550 L100,550 L100,570 L50,570 Z" />
 
-            <!-- モーダルボディ -->
-            <div class="p-6 md:p-8">
-                <div class="mb-6 flex items-start gap-4 bg-blue-50/80 p-4 rounded-2xl text-blue-900 border border-blue-100">
-                    <div class="bg-white p-2 rounded-full shadow-sm text-blue-500">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-                    </div>
-                    <div>
-                        <p class="text-xs font-bold uppercase tracking-wider text-blue-400 mb-1">県庁所在地</p>
-                        <p id="modal-capital" class="text-xl font-bold">市名</p>
-                    </div>
-                </div>
-
-                <div class="mb-8">
-                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 ml-1">特徴・メモ</p>
-                    <p id="modal-desc" class="text-slate-700 leading-relaxed bg-slate-50 p-5 rounded-2xl border border-slate-100 text-sm md:text-base">
-                        説明テキスト
-                    </p>
-                </div>
-
-                <button id="modal-close-btn" class="w-full py-3.5 rounded-xl bg-slate-900 text-white font-bold hover:bg-slate-800 active:scale-[0.98] transition-all shadow-lg shadow-slate-200">
-                    閉じる
-                </button>
-            </div>
-        </div>
+            <text x="400" y="580" font-size="12" fill="#999">※地図は簡略化したイメージです。県をクリックしてください。</text>
+        </svg>
     </div>
 
-    <script>
-        // データセット
-        const prefectureData = [
-          // 北海道
-          { id: 1, name: "北海道", kana: "ほっかいどう", capital: "札幌市", region: "Hokkaido", desc: "日本で最も広い都道府県。酪農や農業が盛ん。", 
-            path: "M560,40 L600,20 L680,40 L700,80 L680,120 L620,130 L580,110 L540,90 Z M560,90 L550,110 L580,140 L600,130 Z" },
-          
-          // 東北
-          { id: 2, name: "青森", kana: "あおもり", capital: "青森市", region: "Tohoku", desc: "リンゴの生産量が日本一。ねぶた祭りが有名。", 
-            path: "M550,150 L600,150 L600,190 L550,190 Z M570,140 L580,120 L610,140 L570,140 Z" },
-          { id: 3, name: "岩手", kana: "いわて", capital: "盛岡市", region: "Tohoku", desc: "北海道に次いで面積が広い。わんこそばが名物。", 
-            path: "M580,190 L620,180 L610,240 L580,240 Z" },
-          { id: 4, name: "宮城", kana: "みやぎ", capital: "仙台市", region: "Tohoku", desc: "東北地方の中心。牛タンや笹かまぼこが有名。", 
-            path: "M580,240 L610,240 L600,280 L580,270 Z" },
-          { id: 5, name: "秋田", kana: "あきた", capital: "秋田市", region: "Tohoku", desc: "米どころとして有名。「あきたこまち」の産地。", 
-            path: "M540,190 L580,190 L580,240 L550,230 Z" },
-          { id: 6, name: "山形", kana: "やまがた", capital: "山形市", region: "Tohoku", desc: "サクランボの生産量が日本一。将棋の駒も有名。", 
-            path: "M550,230 L580,240 L580,280 L540,270 Z" },
-          { id: 7, name: "福島", kana: "ふくしま", capital: "福島市", region: "Tohoku", desc: "桃の生産が盛ん。会津若松の歴史的建造物も多い。", 
-            path: "M540,270 L580,270 L600,280 L590,320 L530,310 Z" },
-
-          // 関東
-          { id: 8, name: "茨城", kana: "いばらき", capital: "水戸市", region: "Kanto", desc: "納豆が名物。メロンの生産量も多い。", 
-            path: "M570,320 L600,320 L590,360 L560,350 Z" },
-          { id: 9, name: "栃木", kana: "とちぎ", capital: "宇都宮市", region: "Kanto", desc: "イチゴの生産が盛ん。日光東照宮がある。", 
-            path: "M540,310 L570,315 L560,350 L530,340 Z" },
-          { id: 10, name: "群馬", kana: "ぐんま", capital: "前橋市", region: "Kanto", desc: "草津温泉など温泉が多い。コンニャクが名産。", 
-            path: "M500,310 L540,310 L530,340 L510,350 L490,330 Z" },
-          { id: 11, name: "埼玉", kana: "さいたま", capital: "さいたま市", region: "Kanto", desc: "東京のベッドタウン。深谷ネギなどが有名。", 
-            path: "M510,350 L560,350 L550,370 L520,370 Z" },
-          { id: 12, name: "千葉", kana: "ちば", capital: "千葉市", region: "Kanto", desc: "落花生の生産が日本一。成田空港やディズニーリゾートがある。", 
-            path: "M560,350 L590,360 L580,400 L550,380 L550,370 Z" },
-          { id: 13, name: "東京", kana: "とうきょう", capital: "新宿区(都庁)", region: "Kanto", desc: "日本の首都。政治・経済・文化の中心地。", 
-            path: "M520,370 L550,370 L540,390 L520,380 Z" },
-          { id: 14, name: "神奈川", kana: "かながわ", capital: "横浜市", region: "Kanto", desc: "横浜の中華街や港が有名。人口は日本で2番目に多い。", 
-            path: "M510,380 L540,390 L530,410 L500,400 Z" },
-
-          // 中部
-          { id: 15, name: "新潟", kana: "にいがた", capital: "新潟市", region: "Chubu", desc: "日本有数の米どころ。「コシヒカリ」が有名。", 
-            path: "M500,260 L540,270 L530,310 L480,300 L470,260 Z M520,260 L530,240 L540,260 Z" }, 
-          { id: 16, name: "富山", kana: "とやま", capital: "富山市", region: "Chubu", desc: "薬売りで有名。ホタルイカや寒ブリなどの海産物も。", 
-            path: "M450,280 L480,280 L480,310 L450,300 Z" },
-          { id: 17, name: "石川", kana: "いしかわ", capital: "金沢市", region: "Chubu", desc: "加賀友禅や金箔などの伝統工芸が盛ん。", 
-            path: "M430,260 L450,280 L450,310 L420,290 Z M450,260 L460,240 L440,250 Z" }, 
-          { id: 18, name: "福井", kana: "ふくい", capital: "福井市", region: "Chubu", desc: "恐竜の化石が多く発見される。眼鏡フレームの生産も盛ん。", 
-            path: "M420,310 L450,310 L440,350 L410,340 Z" },
-          { id: 19, name: "山梨", kana: "やまなし", capital: "甲府市", region: "Chubu", desc: "ブドウや桃の生産が盛ん。富士山がある。", 
-            path: "M490,350 L520,360 L510,390 L480,380 Z" },
-          { id: 20, name: "長野", kana: "ながの", capital: "長野市", region: "Chubu", desc: "日本の屋根と呼ばれる山岳地帯。レタスなどの高原野菜が有名。", 
-            path: "M480,300 L510,310 L500,350 L460,360 L450,310 Z" },
-          { id: 21, name: "岐阜", kana: "ぎふ", capital: "岐阜市", region: "Chubu", desc: "白川郷の合掌造りが有名。陶磁器の生産も盛ん。", 
-            path: "M440,310 L480,310 L470,370 L430,360 Z" },
-          { id: 22, name: "静岡", kana: "しずおか", capital: "静岡市", region: "Chubu", desc: "お茶の生産量が日本一。富士山を南側から望む。", 
-            path: "M470,380 L510,380 L500,420 L460,410 Z" },
-          { id: 23, name: "愛知", kana: "あいち", capital: "名古屋市", region: "Chubu", desc: "自動車産業が盛ん。味噌カツなどの独自な食文化。", 
-            path: "M440,370 L480,370 L490,400 L470,410 L450,390 Z" },
-
-          // 近畿
-          { id: 24, name: "三重", kana: "みえ", capital: "津市", region: "Kinki", desc: "伊勢神宮や鈴鹿サーキットがある。松阪牛が有名。", 
-            path: "M420,370 L440,370 L430,420 L400,400 Z" },
-          { id: 25, name: "滋賀", kana: "しが", capital: "大津市", region: "Kinki", desc: "日本最大の湖、琵琶湖がある。", 
-            path: "M410,340 L430,350 L420,380 L400,370 Z" },
-          { id: 26, name: "京都", kana: "きょうと", capital: "京都市", region: "Kinki", desc: "歴史的な寺社仏閣が多い古都。観光客が多い。", 
-            path: "M380,330 L410,340 L400,370 L370,360 Z" },
-          { id: 27, name: "大阪", kana: "おおさか", capital: "大阪市", region: "Kinki", desc: "西日本の経済・文化の中心。「天下の台所」と呼ばれる。", 
-            path: "M370,370 L400,380 L390,400 L360,390 Z" },
-          { id: 28, name: "兵庫", kana: "ひょうご", capital: "神戸市", region: "Kinki", desc: "港町神戸や姫路城が有名。甲子園球場がある。", 
-            path: "M330,340 L370,340 L360,380 L320,370 Z M340,380 L360,390 L330,390 Z" },
-          { id: 29, name: "奈良", kana: "なら", capital: "奈良市", region: "Kinki", desc: "大仏や鹿で有名な奈良公園がある。歴史が深い。", 
-            path: "M390,380 L420,380 L410,410 L380,400 Z" },
-          { id: 30, name: "和歌山", kana: "わかやま", capital: "和歌山市", region: "Kinki", desc: "ミカンや梅の生産が盛ん。高野山や熊野古道がある。", 
-            path: "M360,400 L410,410 L400,440 L350,430 Z" },
-
-          // 中国
-          { id: 31, name: "鳥取", kana: "とっとり", capital: "鳥取市", region: "Chugoku", desc: "日本最大級の砂丘、鳥取砂丘がある。梨が名産。", 
-            path: "M290,340 L330,340 L320,360 L280,360 Z" },
-          { id: 32, name: "島根", kana: "しまね", capital: "松江市", region: "Chugoku", desc: "出雲大社が有名。シジミの漁獲量が多い。", 
-            path: "M240,350 L280,340 L270,370 L230,370 Z M280,320 L290,330 L270,330 Z" },
-          { id: 33, name: "岡山", kana: "おかやま", capital: "岡山市", region: "Chugoku", desc: "「晴れの国」と呼ばれる。桃やマスカットが美味しい。", 
-            path: "M280,360 L320,360 L310,390 L270,380 Z" },
-          { id: 34, name: "広島", kana: "ひろしま", capital: "広島市", region: "Chugoku", desc: "カキの養殖が盛ん。厳島神社や原爆ドームがある。", 
-            path: "M230,370 L270,370 L260,400 L220,390 Z" },
-          { id: 35, name: "山口", kana: "やまぐち", capital: "山口市", region: "Chugoku", desc: "フグが有名。秋芳洞などの鍾乳洞がある。", 
-            path: "M190,370 L230,370 L220,400 L180,390 Z" },
-
-          // 四国
-          { id: 36, name: "徳島", kana: "とくしま", capital: "徳島市", region: "Shikoku", desc: "阿波踊りが有名。スダチの生産が日本一。", 
-            path: "M300,430 L340,430 L330,460 L290,450 Z" },
-          { id: 37, name: "香川", kana: "かがわ", capital: "高松市", region: "Shikoku", desc: "日本で一番面積が小さい。「うどん県」として有名。", 
-            path: "M290,410 L330,410 L320,430 L280,430 Z" },
-          { id: 38, name: "愛媛", kana: "えひめ", capital: "松山市", region: "Shikoku", desc: "ミカンの生産が盛ん。道後温泉がある。", 
-            path: "M240,420 L280,420 L270,460 L230,450 Z" },
-          { id: 39, name: "高知", kana: "こうち", capital: "高知市", region: "Shikoku", desc: "カツオのたたきが有名。坂本龍馬の出身地。", 
-            path: "M240,450 L300,450 L300,480 L230,470 Z" },
-
-          // 九州・沖縄
-          { id: 40, name: "福岡", kana: "ふくおか", capital: "福岡市", region: "Kyushu", desc: "九州最大の都市。明太子や豚骨ラーメンが美味しい。", 
-            path: "M140,390 L180,390 L170,420 L130,410 Z" },
-          { id: 41, name: "佐賀", kana: "さが", capital: "佐賀市", region: "Kyushu", desc: "有田焼などの陶磁器が有名。海苔の生産も盛ん。", 
-            path: "M110,400 L140,400 L130,430 L100,420 Z" },
-          { id: 42, name: "長崎", kana: "ながさき", capital: "長崎市", region: "Kyushu", desc: "異国情緒あふれる街並み。カステラやちゃんぽんが有名。", 
-            path: "M90,410 L110,400 L100,440 L80,450 L90,420 Z M80,390 L100,390 L90,410 Z" },
-          { id: 43, name: "熊本", kana: "くまもと", capital: "熊本市", region: "Kyushu", desc: "熊本城や阿蘇山がある。スイカの生産が盛ん。", 
-            path: "M110,430 L150,420 L140,470 L100,460 Z" },
-          { id: 44, name: "大分", kana: "おおいた", capital: "大分市", region: "Kyushu", desc: "「おんせん県」として有名。別府や湯布院がある。", 
-            path: "M150,410 L190,410 L180,450 L140,440 Z" },
-          { id: 45, name: "宮崎", kana: "みやざき", capital: "宮崎市", region: "Kyushu", desc: "マンゴーなどの果物栽培が盛ん。気候が温暖。", 
-            path: "M140,460 L180,450 L170,500 L130,490 Z" },
-          { id: 46, name: "鹿児島", kana: "かごしま", capital: "鹿児島市", region: "Kyushu", desc: "桜島がある。サツマイモや黒豚が名産。", 
-            path: "M90,460 L130,460 L120,510 L80,500 Z M100,520 L120,520 L110,540 Z" },
-          { id: 47, name: "沖縄", kana: "おきなわ", capital: "那覇市", region: "Okinawa", desc: "美しい海とサンゴ礁。独自の琉球文化がある。", 
-            path: "M40,500 L80,480 L90,510 L30,530 Z M20,540 L40,550 L10,560 Z" },
-        ];
-
-        // 設定データ
-        const regionColors = {
-            Hokkaido: { fill: "fill-purple-400", hover: "hover:fill-purple-300", stroke: "stroke-purple-600", bg: "bg-purple-500" },
-            Tohoku: { fill: "fill-blue-400", hover: "hover:fill-blue-300", stroke: "stroke-blue-600", bg: "bg-blue-500" },
-            Kanto: { fill: "fill-green-400", hover: "hover:fill-green-300", stroke: "stroke-green-600", bg: "bg-green-500" },
-            Chubu: { fill: "fill-yellow-400", hover: "hover:fill-yellow-300", stroke: "stroke-yellow-600", bg: "bg-yellow-500" },
-            Kinki: { fill: "fill-orange-400", hover: "hover:fill-orange-300", stroke: "stroke-orange-600", bg: "bg-orange-500" },
-            Chugoku: { fill: "fill-red-400", hover: "hover:fill-red-300", stroke: "stroke-red-600", bg: "bg-red-400" },
-            Shikoku: { fill: "fill-orange-300", hover: "hover:fill-orange-200", stroke: "stroke-orange-500", bg: "bg-orange-300" },
-            Kyushu: { fill: "fill-red-500", hover: "hover:fill-red-400", stroke: "stroke-red-700", bg: "bg-red-600" },
-            Okinawa: { fill: "fill-pink-400", hover: "hover:fill-pink-300", stroke: "stroke-pink-600", bg: "bg-pink-500" },
-        };
-
-        const regionNames = {
-            Hokkaido: "北海道",
-            Tohoku: "東北",
-            Kanto: "関東",
-            Chubu: "中部",
-            Kinki: "近畿",
-            Chugoku: "中国",
-            Shikoku: "四国",
-            Kyushu: "九州",
-            Okinawa: "沖縄",
-        };
-
-        // 状態管理
-        let isQuizMode = false;
-        let selectedPref = null;
-
-        // DOM要素
-        const mapSvg = document.getElementById('japan-map');
-        const legendContainer = document.getElementById('legend-container');
-        const quizToggleBtn = document.getElementById('quiz-toggle');
-        const quizIcon = document.getElementById('quiz-icon');
-        const quizText = document.getElementById('quiz-text');
+    <div class="info-panel" id="infoPanel">
+        <div id="welcomeMessage" class="placeholder-text">
+            <h3>都道府県を選択してください</h3>
+            <p>地図上の県をクリックすると、観光情報へのリンクとAI用プロンプトが表示されます。</p>
+        </div>
         
-        const hoverInfo = document.getElementById('hover-info');
-        const hoverRegion = document.getElementById('hover-region');
-        const hoverName = document.getElementById('hover-name');
-
-        const modalBackdrop = document.getElementById('modal-backdrop');
-        const modalContent = document.getElementById('modal-content');
-        const modalCloseBtn = document.getElementById('modal-close');
-        const modalBottomCloseBtn = document.getElementById('modal-close-btn');
-        
-        // モーダル要素
-        const mHeader = document.getElementById('modal-header');
-        const mRegion = document.getElementById('modal-region');
-        const mKana = document.getElementById('modal-kana');
-        const mName = document.getElementById('modal-name');
-        const mCapital = document.getElementById('modal-capital');
-        const mDesc = document.getElementById('modal-desc');
-
-        // BookOpen SVG (Quiz OFF)
-        const bookIconSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>`;
-        
-        // GraduationCap SVG (Quiz ON)
-        const capIconSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>`;
-
-        // 初期化処理
-        function init() {
-            renderMap();
-            renderLegend();
-            setupEventListeners();
-        }
-
-        // マップ描画
-        function renderMap() {
-            prefectureData.forEach(pref => {
-                const colors = regionColors[pref.region];
-                
-                // SVGグループ要素作成
-                const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-                g.setAttribute("class", "cursor-pointer transition-all duration-300 group");
-                g.dataset.id = pref.id;
-
-                // パス要素作成
-                const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-                path.setAttribute("d", pref.path);
-                // vector-effect="non-scaling-stroke" はCSSではなく属性で指定したほうが確実な場合があるが、
-                // React版ではstyleに入っていたのでCSSクラスで適用されるようにstyle属性へ
-                path.style.vectorEffect = "non-scaling-stroke";
-                
-                // クラス設定 (Tailwindのクラス文字列)
-                const baseClasses = `${colors.fill} ${colors.hover} ${colors.stroke} stroke-[1.5px] md:stroke-2 transition-all duration-200 ease-out`;
-                path.setAttribute("class", baseClasses);
-                path.id = `pref-path-${pref.id}`;
-
-                g.appendChild(path);
-
-                // イベントリスナー
-                g.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    openModal(pref);
-                });
-
-                g.addEventListener('mouseenter', () => {
-                    // クイズモードでなければ名前表示
-                    hoverRegion.textContent = regionNames[pref.region];
-                    hoverName.textContent = isQuizMode ? '?' : pref.name;
-                    
-                    // ホバー情報の表示アニメーション
-                    hoverInfo.classList.remove('opacity-0', 'translate-y-4');
-                    hoverInfo.classList.add('opacity-100', 'translate-y-0');
-
-                    // 選択中でなければ少し浮き上がるエフェクト
-                    if (!selectedPref || selectedPref.id !== pref.id) {
-                        path.classList.add('opacity-80', '-translate-y-1');
-                    }
-                });
-
-                g.addEventListener('mouseleave', () => {
-                    // ホバー情報非表示
-                    hoverInfo.classList.remove('opacity-100', 'translate-y-0');
-                    hoverInfo.classList.add('opacity-0', 'translate-y-4');
-
-                    path.classList.remove('opacity-80', '-translate-y-1');
-                });
-
-                mapSvg.appendChild(g);
-            });
-        }
-
-        // 凡例描画
-        function renderLegend() {
-            Object.keys(regionNames).forEach(region => {
-                const div = document.createElement('div');
-                div.className = "flex items-center gap-1.5";
-                
-                const dot = document.createElement('span');
-                dot.className = `w-3 h-3 rounded-full ${regionColors[region].bg}`;
-                
-                const text = document.createElement('span');
-                text.textContent = regionNames[region];
-                
-                div.appendChild(dot);
-                div.appendChild(text);
-                legendContainer.appendChild(div);
-            });
-        }
-
-        // モーダルを開く
-        function openModal(pref) {
-            selectedPref = pref;
+        <div id="detailContent" style="display:none;">
+            <h2 id="prefName">都道府県名</h2>
             
-            // パスのハイライト
-            const allPaths = mapSvg.querySelectorAll('path');
-            allPaths.forEach(p => {
-                // リセット
-                const region = prefectureData.find(d => `pref-path-${d.id}` === p.id).region;
-                const colors = regionColors[region];
-                p.setAttribute("class", `${colors.fill} ${colors.hover} ${colors.stroke} stroke-[1.5px] md:stroke-2 transition-all duration-200 ease-out`);
-            });
+            <div class="button-group">
+                <a id="googleSearch" href="#" target="_blank" class="btn btn-google">Googleで観光情報を検索</a>
+                <a id="googleMaps" href="#" target="_blank" class="btn btn-maps">Googleマップで観光スポットを見る</a>
+            </div>
 
-            // 選択したパスを強調
-            const targetPath = document.getElementById(`pref-path-${pref.id}`);
-            targetPath.setAttribute("class", `fill-yellow-400 stroke-yellow-600 stroke-[3px] scale-105 transition-all duration-200 ease-out`);
+            <h3>AI用プロンプト例</h3>
+            <p style="font-size:0.8rem; color:#666;">このプロンプトをコピーして Gemini や ChatGPT に貼り付けてみてください：</p>
+            <div id="aiPrompt" class="prompt-area"></div>
+            <button onclick="copyPrompt()" class="btn btn-copy">プロンプトをコピーする</button>
+        </div>
+    </div>
+</div>
 
-            // コンテンツセット
-            const colors = regionColors[pref.region];
-            // 以前のクラスを削除して新しい色を設定
-            mHeader.className = `p-6 text-white flex justify-between items-start relative overflow-hidden ${colors.bg}`;
-            
-            mRegion.textContent = regionNames[pref.region] + "地方";
-            mKana.textContent = pref.kana;
-            mName.textContent = pref.name;
-            mCapital.textContent = pref.capital;
-            mDesc.textContent = pref.desc;
+<footer>
+    &copy; 2026 日本観光ナビアプリ - AI thought partner
+</footer>
 
-            // 表示
-            modalBackdrop.classList.remove('hidden');
-            modalContent.classList.add('animate-slide-up');
-        }
+<script>
+    const prefectures = document.querySelectorAll('.prefecture');
+    const prefNameDisplay = document.getElementById('prefName');
+    const googleSearchBtn = document.getElementById('googleSearch');
+    const googleMapsBtn = document.getElementById('googleMaps');
+    const aiPromptDisplay = document.getElementById('aiPrompt');
+    const detailContent = document.getElementById('detailContent');
+    const welcomeMessage = document.getElementById('welcomeMessage');
 
-        // モーダルを閉じる
-        function closeModal() {
-            selectedPref = null;
-            modalBackdrop.classList.add('hidden');
-            modalContent.classList.remove('animate-slide-up');
+    prefectures.forEach(pref => {
+        pref.addEventListener('click', function() {
+            // アクティブ状態の切り替え
+            prefectures.forEach(p => p.classList.remove('active'));
+            this.classList.add('active');
 
-            // ハイライトリセット
-            const allPaths = mapSvg.querySelectorAll('path');
-            allPaths.forEach(p => {
-                const region = prefectureData.find(d => `pref-path-${d.id}` === p.id).region;
-                const colors = regionColors[region];
-                p.setAttribute("class", `${colors.fill} ${colors.hover} ${colors.stroke} stroke-[1.5px] md:stroke-2 transition-all duration-200 ease-out`);
-            });
-        }
+            const name = this.getAttribute('data-name');
+            showInfo(name);
+        });
+    });
 
-        // イベント設定共通
-        function setupEventListeners() {
-            // クイズモード切り替え
-            quizToggleBtn.addEventListener('click', () => {
-                isQuizMode = !isQuizMode;
-                
-                if (isQuizMode) {
-                    quizToggleBtn.classList.remove('bg-slate-50', 'text-slate-600', 'border-slate-200', 'hover:bg-slate-100');
-                    quizToggleBtn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-600', 'ring-2', 'ring-indigo-200');
-                    quizIcon.innerHTML = capIconSvg;
-                    quizText.textContent = "暗記モード中";
-                } else {
-                    quizToggleBtn.classList.add('bg-slate-50', 'text-slate-600', 'border-slate-200', 'hover:bg-slate-100');
-                    quizToggleBtn.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-600', 'ring-2', 'ring-indigo-200');
-                    quizIcon.innerHTML = bookIconSvg;
-                    quizText.textContent = "学習モード";
-                }
-            });
+    function showInfo(name) {
+        welcomeMessage.style.display = 'none';
+        detailContent.style.display = 'block';
 
-            // モーダル閉じる
-            modalBackdrop.addEventListener('click', closeModal);
-            modalCloseBtn.addEventListener('click', closeModal);
-            modalBottomCloseBtn.addEventListener('click', closeModal);
-        }
+        prefNameDisplay.textContent = name;
 
-        // 実行
-        init();
+        // Google検索リンクの更新
+        googleSearchBtn.href = `https://www.google.com/search?q=${encodeURIComponent(name + ' 観光 おすすめ')}`;
+        googleMapsBtn.href = `https://www.google.com/maps/search/${encodeURIComponent(name + ' 観光スポット')}`;
 
-    </script>
+        // AIプロンプトの生成
+        const promptText = `あなたはプロの旅行プランナーです。
+以下の条件で、${name}の観光ガイドを作成してください。
+
+1. 観光スポット：定番から穴場まで3つ、それぞれの魅力を解説してください。
+2. グルメ：現地で絶対に食べるべき名物料理を2つ紹介してください。
+3. 季節のヒント：今（または次のシーズン）に行くならどこがおすすめか教えてください。
+4. バリアフリー情報：特別な支援が必要な方や家族連れでも安心して楽しめるポイントを1つ含めてください。
+
+出力は、中学生でもわかるような丁寧な言葉遣いでお願いします。`;
+
+        aiPromptDisplay.textContent = promptText;
+    }
+
+    function copyPrompt() {
+        const text = aiPromptDisplay.textContent;
+        navigator.clipboard.writeText(text).then(() => {
+            alert('プロンプトをクリップボードにコピーしました！');
+        });
+    }
+</script>
+
 </body>
 </html>
